@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Duel Hara Tanaman</title>
+<meta name="claude:search" content="Game duel tanaman untuk menghafal gejala kekurangan unsur hara. Pemain melihat gejala daun pada tanaman asli seperti padi, jagung, tomat, jeruk dan kelapa sawit, lalu memilih unsur hara (N, P, K, Ca, Mg, S, Fe, Mn, Zn, Cu, B, Mo) yang kurang untuk menyerang tanaman lawan. Bergaya pertarungan monster dengan HP, level, tier tanaman, kebun koleksi dan herbarium kartu unsur. Kuis agronomi, game edukasi pemupukan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning game: playful, bright, but the clues stay crisp
+   IDEA a monster-duel arena where the "moves" are fertiliser tiles shaped like periodic-table cells
+   PICTURE the arena: two real potted plants facing off, the sick leaf drawn large beside it
+   COLOUR leaf-green arena field, white panels, sun-yellow accent, clay-pot orange
+   TYPE Fredoka for titles and tiles, Nunito for reading
+   LAYOUT laptop: arena left, diagnosis right; phone: arena band, then leaf, then tiles */
+:root{color-scheme:light dark;--bg:light-dark(#eef5e4,#0d1811);--card:light-dark(#ffffff,#15251a);--ink:light-dark(#13241a,#e8f2e4);--mute:light-dark(#566a5b,#9db3a2);--line:light-dark(#d6e2cc,#2a3e30);--soft:light-dark(#f5f9ef,#1b2e21);--leaf:#1f6b3d;--sun:#ffcf33;--clay:#c65f34;--good:#2e9d52;--bad:#d64532;--g1:#2e8b4a;--g2:#2a7fa8;--g3:#c66a2b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+h1,h2,h3,.tile b,.big{font-family:Fredoka,Nunito,sans-serif}
+header{background:var(--leaf);color:#fff;padding:10px max(3vw,16px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+header h1{margin:0;font-size:26px;line-height:1.05;letter-spacing:-.01em}
+header h1 span{color:var(--sun)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:rgba(255,255,255,.12);border:0;border-radius:999px;padding:8px 16px;min-height:40px;color:#fff;font-weight:700}
+nav button[aria-current=true]{background:var(--sun);color:#1b2a12}
+.stat{margin-left:auto;font-size:14px;opacity:.9;white-space:nowrap}
+main{max-width:1240px;margin:0 auto;padding:16px max(3vw,16px) 40px}
+.battle{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+.arena{position:relative;border-radius:22px;overflow:hidden;min-height:440px;background:linear-gradient(#bfe6f2,#e4f4d2 52%,#7cbf55 52%,#4f9a3c);box-shadow:0 2px 0 rgba(0,0,0,.08)}
+:root[data-theme=dark] .arena{background:linear-gradient(#1c3550,#2b4a3a 52%,#2f6a2c 52%,#214d22)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .arena{background:linear-gradient(#1c3550,#2b4a3a 52%,#2f6a2c 52%,#214d22)}}
+.pad{position:absolute;border-radius:50%;background:rgba(0,0,0,.16)}
+.foe .pad{width:180px;height:38px;right:6%;top:41%}
+.me .pad{width:220px;height:46px;left:4%;bottom:12%}
+.spr{position:absolute;transition:transform .2s}
+.foe .spr{width:150px;right:calc(6% + 15px);top:9%}
+.me .spr{width:190px;left:calc(4% + 15px);bottom:14%}
+.box{position:absolute;background:var(--card);color:var(--ink);border-radius:14px;padding:8px 12px;width:min(230px,48%);box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.foe .box{left:4%;top:7%}
+.me .box{right:4%;bottom:26%}
+.box h3{margin:0;font-size:17px;line-height:1.1;display:flex;justify-content:space-between;gap:6px}
+.box small{color:var(--mute);font-size:13px;display:block}
+.hp{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px}
+.hp i{display:block;height:100%;background:var(--good);transition:width .5s,background .5s}
+.hpn{font-size:13px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.msg{position:absolute;left:0;right:0;bottom:0;background:rgba(10,30,18,.82);color:#fff;padding:10px 16px;font-weight:700;font-size:15px;min-height:44px}
+.chip{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;color:#fff;white-space:nowrap;vertical-align:middle}
+.hit{animation:hit .45s}
+.lunge-me{animation:lm .4s}
+.lunge-foe{animation:lf .4s}
+@keyframes hit{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@keyframes lm{50%{transform:translate(30px,-20px)}}
+@keyframes lf{50%{transform:translate(-30px,20px)}}
+.dmg{position:absolute;font:700 26px Fredoka,sans-serif;color:#fff;-webkit-text-stroke:1.5px #7a1b10;animation:up 1s forwards;pointer-events:none;z-index:3}
+.dmg.heal{-webkit-text-stroke-color:#145a2c}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.hit,.lunge-me,.lunge-foe,.dmg{animation:none}}
+.panel{background:var(--card);border-radius:22px;padding:16px;border:1px solid var(--line)}
+.dhead{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.dhead h2{margin:0;font-size:22px;line-height:1.1}
+.timer{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:10px 0 12px}
+.timer i{display:block;height:100%;background:var(--sun);width:100%}
+.case{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:12px;align-items:center;background:var(--soft);border-radius:16px;padding:12px}
+.leaf svg{width:100%;height:auto;display:block;max-height:170px}
+.loc{text-align:center;font-size:13px;font-weight:800;color:var(--mute)}
+.loc svg{width:70px;height:96px;display:block;margin:0 auto}
+.sym{margin:10px 2px 12px;font-size:17px;line-height:1.45}
+.sym b{font-family:Fredoka,sans-serif;font-weight:600}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.opts.hard{grid-template-columns:repeat(6,minmax(0,1fr))}
+.tile{border:0;border-radius:14px;padding:8px 4px 6px;min-height:76px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.2);transition:transform .1s}
+.tile:hover{transform:translateY(-2px)}
+.tile:active{transform:translateY(1px)}
+.tile b{font-size:30px;line-height:1;font-weight:700}
+.tile span{font-size:12px;font-weight:700;opacity:.95}
+.tile em{font-style:normal;font-size:11px;opacity:.8;align-self:flex-start;margin-left:6px}
+.opts.hard .tile{min-height:62px}.opts.hard .tile b{font-size:24px}
+.p{background:var(--g1)}.s{background:var(--g2)}.m{background:var(--g3)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 16px;min-height:44px;font-weight:800}
+.btn.main{background:var(--sun);border-color:var(--sun);color:#1b2a12}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.fb{border-radius:16px;padding:14px;border:2px solid}
+.fb.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--card))}
+.fb.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,var(--card))}
+.fb h3{margin:0 0 6px;font-size:20px}
+.fb p{margin:6px 0}
+.fb .row{display:flex;gap:10px;align-items:flex-start}
+.mini{flex:none;width:52px;height:52px;border-radius:12px;color:#fff;display:grid;place-items:center;font:700 24px Fredoka,sans-serif}
+.hintbox{margin-top:10px;font-size:14px;background:color-mix(in srgb,var(--sun) 22%,var(--card));border-radius:12px;padding:8px 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.pc.on{border:2px solid var(--sun);box-shadow:0 0 0 3px color-mix(in srgb,var(--sun) 30%,transparent)}
+.pc svg{width:110px;height:128px;align-self:center}
+.pc.lock svg{filter:grayscale(1) brightness(.4);opacity:.5}
+.pc h3{margin:0;font-size:19px;line-height:1.1}
+.pc i{font-size:13px;color:var(--mute)}
+.xp{height:7px;border-radius:7px;background:var(--line);overflow:hidden}.xp b{display:block;height:100%;background:var(--sun)}
+section h2{font-size:28px;line-height:1.1;margin:22px 0 10px}
+.ladder{display:flex;flex-direction:column;gap:8px}
+.rv{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 12px}
+.rv svg{width:56px;height:64px}
+.rv p{margin:0;font-size:14px;color:var(--mute)}
+.rv strong{font-family:Fredoka,sans-serif;font-size:18px;font-weight:600}
+.key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.key div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.key h3{margin:0 0 6px;font-size:20px}
+.key ul{margin:0;padding-left:18px}.key li{margin:4px 0}
+.nc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.nc header{all:unset;display:flex;gap:10px;align-items:center}
+.nc h3{margin:0;font-size:20px;line-height:1.1}
+.nc p{margin:0;font-size:14.5px}
+.nc .lbl{font-weight:800;color:var(--mute);font-size:13px}
+.modal{position:fixed;inset:0;background:rgba(5,20,10,.6);display:grid;place-items:center;padding:16px;z-index:9}
+.modal>div{background:var(--card);border-radius:24px;padding:22px;max-width:420px;width:100%;text-align:center}
+.modal h2{margin:0;font-size:40px;line-height:1.05}
+.modal svg{width:130px;height:150px}
+.modal .tools{justify-content:center}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:900px){.battle{grid-template-columns:minmax(0,1fr)}.arena{min-height:330px}.foe .spr{width:110px}.me .spr{width:140px}.foe .pad{width:140px}.me .pad{width:170px}}
+@media(max-width:600px){header h1{font-size:22px}.stat{display:none}.arena{min-height:350px}.msg{font-size:13px;padding:8px 12px}.me .spr{bottom:23%;width:120px}.me .pad{bottom:21%;width:150px}.me .box{bottom:24%}.foe .spr{top:16%}.foe .pad{top:44%}.box{padding:6px 9px}.box h3{font-size:15px}.opts.hard{grid-template-columns:repeat(4,minmax(0,1fr))}.case{grid-template-columns:minmax(0,1fr) 74px}.key{grid-template-columns:minmax(0,1fr)}.tile b{font-size:26px}.sym{font-size:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Duel <span>Hara</span></h1>
+  <nav id="nav">
+    <button data-v="duel">Duel</button>
+    <button data-v="kebun">Kebun</button>
+    <button data-v="herb">Herbarium</button>
+  </nav>
+  <div class="stat" id="stat"></div>
+</header>
+<main id="view"><p>Memuat kebun…</p></main>
+<div id="modal"></div>
+<script>
+{
+/* ---------- DATA ---------- */
+const NUT={
+ N:{n:'Nitrogen',g:'p',mob:1,key:'Kuning merata mulai dari daun tua (bawah); tanaman kerdil dan pucat.',fn:'Penyusun klorofil, protein dan asam amino; memacu pertumbuhan daun.',src:'Urea (46% N), ZA, NPK, pupuk kandang'},
+ P:{n:'Fosfor',g:'p',mob:1,key:'Daun tua hijau gelap kusam lalu ungu kemerahan; akar lemah, berbunga terlambat.',fn:'Energi sel (ATP), perakaran, pembungaan dan pembentukan biji.',src:'SP-36, TSP, batuan fosfat, guano'},
+ K:{n:'Kalium',g:'p',mob:1,key:'Tepi dan ujung daun tua kuning lalu coklat kering seperti terbakar; batang mudah rebah.',fn:'Mengatur buka-tutup stomata, angkut gula, kualitas buah, batang kokoh.',src:'KCl (MOP), ZK (K₂SO₄), abu janjang sawit'},
+ Ca:{n:'Kalsium',g:'s',mob:0,key:'Pucuk dan daun muda keriting atau mati; busuk ujung buah (tomat, cabai).',fn:'Penyusun dinding sel dan membran; penting di titik tumbuh.',src:'Kapur pertanian (kalsit), dolomit, kalsium nitrat, gipsum'},
+ Mg:{n:'Magnesium',g:'s',mob:1,key:'Kuning DI ANTARA tulang daun pada daun tua, tulang daun tetap hijau.',fn:'Atom pusat molekul klorofil; aktivator enzim.',src:'Dolomit, kieserit (MgSO₄)'},
+ S:{n:'Sulfur',g:'s',mob:0,key:'Kuning merata pada daun MUDA (mirip kurang N, tapi mulai dari pucuk).',fn:'Penyusun asam amino sistein dan metionin, minyak atsiri.',src:'ZA (amonium sulfat), gipsum, kieserit'},
+ Fe:{n:'Besi',g:'m',mob:0,key:'Kuning antar tulang daun muda dengan jaring tulang hijau tegas; parah: pucuk keputihan. Sering di tanah basa/berkapur.',fn:'Pembentukan klorofil, transfer elektron fotosintesis.',src:'FeSO₄, Fe-EDTA / Fe-EDDHA (kelat)'},
+ Mn:{n:'Mangan',g:'m',mob:0,key:'Kuning antar tulang daun muda dengan pita hijau lebar dan bercak coklat kecil.',fn:'Pemecahan air pada fotosintesis, aktivator enzim.',src:'MnSO₄, Mn-EDTA'},
+ Zn:{n:'Seng',g:'m',mob:0,key:'Daun muda kecil bergerombol (roset), ruas pendek; jagung: pita putih di pangkal daun.',fn:'Hormon tumbuh (auksin), aktivator enzim.',src:'ZnSO₄, Zn-EDTA'},
+ Cu:{n:'Tembaga',g:'m',mob:0,key:'Ujung daun muda memutih, layu dan terpilin; ujung ranting mati. Umum di tanah gambut.',fn:'Enzim oksidase, pembentukan lignin dan serbuk sari.',src:'CuSO₄ (terusi), Cu-EDTA'},
+ B:{n:'Boron',g:'m',mob:0,key:'Titik tumbuh mati, daun muda tebal rapuh berkerut, buah retak atau batang berongga; sawit: daun kait.',fn:'Pembentukan dinding sel, pembuahan dan angkut gula.',src:'Borax, asam borat, Solubor'},
+ Mo:{n:'Molibdenum',g:'m',mob:1,key:'Mirip kurang N (Mo dibutuhkan bintil akar legum dan enzim nitrat reduktase); kubis-kubisan: daun sempit seperti cambuk.',fn:'Enzim nitrogenase dan nitrat reduktase.',src:'Natrium molibdat, amonium molibdat'}
+};
+const ORDER=['N','P','K','Ca','Mg','S','Fe','Mn','Zn','Cu','B','Mo'];
+const GRP={p:'Makro primer',s:'Makro sekunder',m:'Mikro'};
+const CONF={N:['S','Mg','Mo','K'],P:['N','K','Mg'],K:['Mg','Ca','B','N'],Mg:['Fe','K','Mn','N'],Ca:['B','K','Cu'],S:['N','Fe','Mo'],Fe:['Mn','Mg','Zn','S'],Mn:['Fe','Mg','Zn'],Zn:['Fe','Mn','B'],Cu:['B','Ca','Zn'],B:['Ca','Cu','Zn'],Mo:['N','S','B']};
+const TIER={1:['Biasa','#6f8466'],2:['Langka','#2a7fa8'],3:['Epik','#c66a2b'],4:['Legendaris','#c99a06']};
+const STAGES=['Bibit','Vegetatif','Berbunga','Panen'];
+const LOC={tua:'Daun tua',muda:'Daun muda',buah:'Buah',batang:'Batang & bunga'};
+const PLANTS={
+ padi:{n:'Padi',sci:'Oryza sativa',t:1,c:[
+  ['N','yellow','tua','Daun bagian bawah menguning pucat merata dari ujung, anakan sedikit, rumpun tampak kurus.'],
+  ['K','scorch','tua','Ujung dan tepi daun tua kuning-oranye lalu coklat kering; batang lemah dan mudah rebah.'],
+  ['Zn','bronze','muda','Bercak coklat seperti karat pada daun, pangkal daun muda pucat, tanaman kerdil di sawah yang lama tergenang.'],
+  ['P','dark','tua','Daun hijau tua kusam, tegak dan sempit; anakan sangat sedikit dan pembungaan terlambat.'],
+  ['S','yellow','muda','Daun-daun muda kuning pucat merata, sementara daun tua masih cukup hijau.']]},
+ jagung:{n:'Jagung',sci:'Zea mays',t:1,c:[
+  ['N','vshape','tua','Daun bawah menguning membentuk huruf V dari ujung, menyusuri tulang daun tengah.'],
+  ['P','purple','tua','Tanaman muda kerdil, tepi daun bawah berwarna ungu kemerahan.'],
+  ['K','scorch','tua','Tepi daun bawah kuning lalu coklat kering, tulang daun tengah tetap hijau.'],
+  ['Mg','interveinal','tua','Garis-garis kuning di antara tulang daun bawah; tulang daun tetap hijau sehingga daun tampak bergaris.'],
+  ['Zn','band','muda','Pita lebar putih kekuningan di kiri-kanan tulang daun dekat pangkal daun muda; ruas batang memendek.']]},
+ kedelai:{n:'Kedelai',sci:'Glycine max',t:1,c:[
+  ['Mo','yellow','tua','Daun menguning seperti kurang N padahal sudah dipupuk; bintil akar kecil dan dalamnya pucat, bukan merah muda.'],
+  ['Fe','whitish','muda','Daun trifoliat muda kuning antar tulang daun, tulang tetap hijau; ditanam di tanah berkapur pH tinggi.'],
+  ['K','scorch','tua','Tepi daun tua menguning tidak beraturan lalu kering kecoklatan; polong sedikit.'],
+  ['Mn','spots','muda','Daun muda kuning antar tulang dengan pita hijau lebar di sepanjang tulang daun dan bercak coklat kecil.']]},
+ cabai:{n:'Cabai',sci:'Capsicum annuum',t:2,c:[
+  ['Ca','fruitrot','buah','Ujung buah cabai muncul bercak coklat kehitaman, cekung dan mengering.'],
+  ['N','yellow','tua','Daun bawah menguning merata lalu gugur, tanaman kurus dan buah sedikit.'],
+  ['Mg','interveinal','tua','Daun tua menguning di antara tulang daun, tulang daun tetap hijau.'],
+  ['B','crinkle','muda','Pucuk mati, daun muda menebal, rapuh dan berkerut; bunga banyak rontok.']]},
+ tomat:{n:'Tomat',sci:'Solanum lycopersicum',t:2,c:[
+  ['Ca','fruitrot','buah','Bagian bawah buah muncul bercak coklat-hitam, cekung dan kering (busuk ujung buah).'],
+  ['Mg','interveinal','tua','Daun tua kuning di antara tulang daun, tulang tetap hijau, lama-lama keunguan.'],
+  ['P','purple','tua','Permukaan bawah daun dan batang berwarna ungu; tanaman kerdil, pembungaan lambat.'],
+  ['B','crinkle','muda','Pucuk mati, daun muda tebal rapuh dan berkerut, buah retak.'],
+  ['Fe','whitish','muda','Daun pucuk kuning cerah hampir putih, tulang daun tetap hijau tegas; tanah berkapur.']]},
+ kentang:{n:'Kentang',sci:'Solanum tuberosum',t:2,c:[
+  ['K','scorch','tua','Tepi daun tua coklat kering dan agak menggulung, daun tampak mengkilap gelap; umbi kecil.'],
+  ['Mg','interveinal','tua','Daun bawah kuning di antara tulang daun, tulang tetap hijau, daun menebal getas.'],
+  ['Ca','crinkle','muda','Daun muda kecil, berkerut dan tepinya menggulung; bagian dalam umbi berbintik coklat.'],
+  ['N','yellow','tua','Seluruh tanaman hijau pucat, daun bawah menguning lebih dulu, tajuk tipis.']]},
+ kembangkol:{n:'Kembang Kol',sci:'Brassica oleracea var. botrytis',t:3,c:[
+  ['Mo','whip','muda','Daun muda sempit memanjang seperti cambuk, helai daun hampir hilang (whiptail).'],
+  ['B','crinkle','batang','Batang berongga di bagian dalam dan massa bunga (curd) berwarna coklat.'],
+  ['S','yellow','muda','Daun muda kuning pucat merata, daun tua masih hijau; tanaman lambat tumbuh.']]},
+ jeruk:{n:'Jeruk',sci:'Citrus sp.',t:3,c:[
+  ['Zn','small','muda','Daun muda kecil, sempit dan bergerombol (little leaf), belang kuning di antara tulang daun.'],
+  ['Mg','xmas','tua','Daun tua menguning di sisi-sisinya, menyisakan bentuk V hijau terbalik di pangkal daun.'],
+  ['Cu','curl','muda','Tunas muda melengkung seperti huruf S, keluar getah di ranting, ujung ranting mati (exanthema).'],
+  ['Fe','whitish','muda','Daun muda kuning pucat dengan jaring tulang daun hijau yang jelas.'],
+  ['N','yellow','tua','Seluruh daun hijau pucat-kuning merata, daun tua lebih dulu dan banyak yang gugur.']]},
+ sawit:{n:'Kelapa Sawit',sci:'Elaeis guineensis',t:4,c:[
+  ['Mg','orange','tua','Anak daun pelepah tua kuning-oranye pada sisi yang terkena sinar, bagian yang ternaungi tetap hijau (orange frond).'],
+  ['K','orangespots','tua','Bercak-bercak oranye pucat pada anak daun pelepah tua, lama-lama menyatu lalu mengering (orange spotting).'],
+  ['B','hook','muda','Ujung anak daun muda bengkok seperti kait (hook leaf), daun berkerut dan pelepah memendek.'],
+  ['N','yellow','tua','Seluruh tajuk hijau pucat-kekuningan, pelepah tua lebih dulu, pertumbuhan pelepah lambat.'],
+  ['Cu','tipwhite','muda','Di lahan gambut, daun muda menguning lalu ujungnya mengering keputihan (mid-crown chlorosis).']]}
+};
+const PIDS=Object.keys(PLANTS);
+const RIVALS=[
+ {n:'Bu Sari',p:'kedelai',l:1,a:.42},{n:'Mas Dimas',p:'cabai',l:2,a:.48},{n:'Kak Rani',p:'tomat',l:3,a:.54},
+ {n:'Pak Harjo',p:'kentang',l:4,a:.6},{n:'Bu Wulan',p:'kembangkol',l:5,a:.65},{n:'Om Beni',p:'jeruk',l:6,a:.7},
+ {n:'Juragan Kebun',p:'sawit',l:8,a:.76}];
+
+/* ---------- STATE ---------- */
+const KEY='duel-hara-v1';
+let S, B=null, TM=null, view='duel';
+const fresh=()=>({owned:{padi:{xp:0},jagung:{xp:0}},active:'padi',beaten:0,wins:0,st:{},hard:false});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const lvl=xp=>Math.min(10,1+Math.floor(xp/60));
+const stg=l=>l>=9?3:l>=6?2:l>=3?1:0;
+const $=id=>document.getElementById(id);
+const rint=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- DRAWING: plants ---------- */
+function pot(mood){
+ const eye=mood==='hit'?'<path d="M47 111l6 6M53 111l-6 6M67 111l6 6M73 111l-6 6" stroke="#2a1a12" stroke-width="2.4" stroke-linecap="round"/>'
+  :'<circle cx="50" cy="114" r="3.6" fill="#2a1a12"/><circle cx="70" cy="114" r="3.6" fill="#2a1a12"/><circle cx="51.2" cy="112.8" r="1.2" fill="#fff"/><circle cx="71.2" cy="112.8" r="1.2" fill="#fff"/>';
+ const mouth=mood==='sad'||mood==='hit'?'M55 124q5-4 10 0':'M55 121q5 4.5 10 0';
+ return `<ellipse cx="60" cy="136" rx="30" ry="4" fill="rgba(0,0,0,.18)"/><path d="M33 98h54l-6 37H39z" fill="#c65f34"/><path d="M62 98h25l-6 37H60z" fill="#9e4825" opacity=".45"/><rect x="28" y="91" width="64" height="11" rx="4" fill="#d9774a"/><rect x="30" y="92" width="60" height="3" rx="1.5" fill="#f2a983"/>${eye}<circle cx="43" cy="121" r="3.2" fill="#f08a7a" opacity=".7"/><circle cx="77" cy="121" r="3.2" fill="#f08a7a" opacity=".7"/><path d="${mouth}" stroke="#2a1a12" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+}
+const G1='#3f8f3e',G2='#5aae4c',G3='#2c6e30';
+function bush(cx,cy){return `<circle cx="${cx-15}" cy="${cy+12}" r="17" fill="${G3}"/><circle cx="${cx+15}" cy="${cy+12}" r="17" fill="${G1}"/><circle cx="${cx}" cy="${cy}" r="19" fill="${G1}"/><circle cx="${cx-6}" cy="${cy-6}" r="8" fill="${G2}" opacity=".8"/>`}
+const DRAW={
+ padi(f){let s='';[[-28,44],[-16,24],[-5,12],[6,16],[17,28],[29,46]].forEach(([d,t],i)=>{s+=`<path d="M60 94Q${60+d*.35} 62 ${60+d} ${t}" stroke="${i%2?G1:G2}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`});
+  if(f){s+='<path d="M61 34Q80 22 90 46" stroke="#b08a2a" stroke-width="2" fill="none"/>';[[67,29],[73,26],[78,27],[83,31],[86,36],[88,41],[89,46]].forEach(([x,y])=>{s+=`<ellipse cx="${x}" cy="${y}" rx="3.2" ry="2" fill="#e8c24a" stroke="#b08a2a" stroke-width=".6"/>`})}return s},
+ jagung(f){let s=`<rect x="57" y="16" width="6" height="78" rx="3" fill="${G1}"/>`;['M60 72Q36 60 20 76','M60 56Q88 42 100 60','M60 38Q38 26 26 40','M60 84Q84 76 96 90'].forEach((d,i)=>{s+=`<path d="${d}" stroke="${i%2?G2:G3}" stroke-width="7" fill="none" stroke-linecap="round"/>`});
+  s+='<path d="M60 16l-6-10M60 16l0-12M60 16l6-10" stroke="#c9a54a" stroke-width="2" stroke-linecap="round"/>';
+  if(f)s+=`<ellipse cx="69" cy="54" rx="6.5" ry="14" fill="#f2c94c"/><path d="M63 66Q61 50 67 40Q64 54 70 68z" fill="${G2}"/><path d="M69 40q2-6 0-10" stroke="#a5703a" stroke-width="1.5" fill="none"/>`;return s},
+ kedelai(f){let s='';[[38,56],[60,38],[82,56]].forEach(([x,y])=>{s+=`<path d="M60 94Q${(60+x)/2} 74 ${x} ${y}" stroke="${G3}" stroke-width="3" fill="none"/><circle cx="${x}" cy="${y-9}" r="9" fill="${G1}"/><circle cx="${x-9}" cy="${y+3}" r="9" fill="${G3}"/><circle cx="${x+9}" cy="${y+3}" r="9" fill="${G2}"/>`});
+  if(f)[[47,74,-30],[73,72,30],[56,64,-10]].forEach(([x,y,r])=>{s+=`<rect x="${x-3}" y="${y-9}" width="6" height="18" rx="3" fill="#a3b84e" transform="rotate(${r} ${x} ${y})"/>`});return s},
+ cabai(f){let s=`<path d="M60 94V62" stroke="${G3}" stroke-width="4"/>`+bush(60,52);if(f)[[44,70],[60,74],[76,70],[68,58]].forEach(([x,y])=>{s+=`<path d="M${x} ${y}q-3 12 4 20" stroke="#d8342a" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="${x}" cy="${y-1}" r="2.5" fill="${G2}"/>`});return s},
+ tomat(f){let s=`<path d="M60 94V60" stroke="${G3}" stroke-width="4"/>`+bush(60,50);if(f)[[44,66],[74,64],[60,74],[66,46]].forEach(([x,y])=>{s+=`<circle cx="${x}" cy="${y}" r="8" fill="#e2412f"/><circle cx="${x-3}" cy="${y-3}" r="2.4" fill="#ff9a8a"/><path d="M${x-4} ${y-7}l4 2 4-2" stroke="${G2}" stroke-width="2" fill="none"/>`});return s},
+ kentang(f){let s=`<path d="M60 94V62" stroke="${G3}" stroke-width="4"/>`+bush(60,54);if(f){[[48,40],[70,38],[60,32]].forEach(([x,y])=>{s+=`<circle cx="${x}" cy="${y}" r="5" fill="#fff"/><circle cx="${x}" cy="${y}" r="2" fill="#f2c43a"/>`});s+='<ellipse cx="80" cy="91" rx="10" ry="7" fill="#b98a52"/><circle cx="77" cy="89" r="1" fill="#7a5530"/><circle cx="83" cy="92" r="1" fill="#7a5530"/>'}return s},
+ kembangkol(f){let s='';[-70,-35,0,35,70,-100,100].forEach((a,i)=>{s+=`<ellipse cx="60" cy="58" rx="13" ry="32" fill="${i%2?'#4f8f6e':'#6aa883'}" transform="rotate(${a} 60 88)"/>`});
+  const n=f?1:.5;[[60,62],[52,66],[68,66],[56,58],[64,58],[60,70]].forEach(([x,y])=>{s+=`<circle cx="${60+(x-60)*n}" cy="${66+(y-66)*n}" r="${7*n}" fill="#f4edd4" stroke="#d8cda8" stroke-width=".8"/>`});return s},
+ jeruk(f){let s=`<path d="M60 94V58" stroke="#7a5432" stroke-width="7"/><circle cx="60" cy="46" r="33" fill="${G3}"/><circle cx="66" cy="50" r="26" fill="${G1}"/><circle cx="50" cy="36" r="12" fill="${G2}" opacity=".75"/>`;if(f)[[44,52],[72,40],[62,64],[80,58],[54,30]].forEach(([x,y])=>{s+=`<circle cx="${x}" cy="${y}" r="5.5" fill="#f39c1f"/><circle cx="${x-1.6}" cy="${y-1.6}" r="1.6" fill="#ffd28a"/>`});return s},
+ sawit(f){let s=`<rect x="54" y="44" width="12" height="50" rx="3" fill="#7a5a35"/><path d="M54 54l12 8M54 66l12 8M54 78l12 8M66 54l-12 8M66 66l-12 8" stroke="#5b4124" stroke-width="2"/>`;
+  [-172,-145,-118,-62,-35,-8,-90].forEach(a=>{const r=a*Math.PI/180,x=60+Math.cos(r)*50,y=44+Math.sin(r)*36+18,cx=60+Math.cos(r)*24,cy=44+Math.sin(r)*30-8;
+   s+=`<path d="M60 44Q${cx} ${cy} ${x} ${y}" stroke="${G2}" stroke-width="12" fill="none" stroke-dasharray="2.5 2.5"/><path d="M60 44Q${cx} ${cy} ${x} ${y}" stroke="${G3}" stroke-width="2.4" fill="none"/>`});
+  if(f)[[54,52],[60,56],[66,52],[57,47],[63,47]].forEach(([x,y],i)=>{s+=`<circle cx="${x}" cy="${y}" r="4.5" fill="${i%2?'#c2401f':'#7a1a14'}"/>`});return s}
+};
+function sprite(pid,st,mood){const sc=[.6,.78,.92,1.04][st];return `<svg viewBox="0 0 120 140" aria-label="${PLANTS[pid].n}"><g transform="translate(60 94) scale(${sc}) translate(-60 -94)">${DRAW[pid](st>=2)}</g>${pot(mood)}</svg>`}
+
+/* ---------- DRAWING: symptom leaf ---------- */
+const L='M10 60C45 6 140 8 190 60C140 112 45 114 10 60Z';
+const hw=x=>50*Math.sin(Math.PI*(x-10)/180);
+let uid=0,seed=11;
+const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+function veins(c,w){let s=`<path d="M10 60H188" stroke="${c}" stroke-width="${w+1.6}" fill="none"/>`;for(let x=30;x<=160;x+=22){const x2=x+24,h=hw(x2)*.9;s+=`<path d="M${x} 60Q${x+10} ${60-h*.45} ${x2} ${60-h}M${x} 60Q${x+10} ${60+h*.45} ${x2} ${60+h}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`}return s}
+function dots(n,c,r1,r2){let s='';for(let i=0;i<n;i++){const x=25+rnd()*160,y=60+(rnd()-.5)*2*hw(x)*.85;s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r1+rnd()*(r2-r1)).toFixed(1)}" fill="${c}"/>`}return s}
+function leafCore(p){
+ seed=11+p.length*7;const id='lc'+(++uid);let base='#4a9e4f',mid='',over='',defs='',out='',shape=L;
+ const vg=veins('#2f7a38',2.4);
+ switch(p){
+  case 'yellow':base='#d9d05a';mid=veins('#c4bb46',2);break;
+  case 'vshape':mid=vg;over='<path d="M192 60L120 34 58 57V63L120 86z" fill="#e6d34e"/>';break;
+  case 'purple':base='#3d6f3b';mid=veins('#2b552b',2.2);over=`<path d="${L}" fill="none" stroke="#86307e" stroke-width="40" opacity=".85"/>`;break;
+  case 'scorch':mid=vg;over=`<path d="${L}" fill="none" stroke="#e3cf4f" stroke-width="44"/><path d="${L}" fill="none" stroke="#8b5a2b" stroke-width="18"/><circle cx="192" cy="60" r="24" fill="#8b5a2b"/>`;break;
+  case 'interveinal':base='#e3cd48';mid=veins('#3d8f45',6.5);break;
+  case 'whitish':base='#f3eec8';mid=veins('#4c9a4f',3.6);break;
+  case 'spots':base='#ddcc54';mid=veins('#3d8f45',10)+dots(26,'#8a4a1f',2,3.6);break;
+  case 'orange':defs=`<linearGradient id="${id}g" x1="0" x2="1"><stop offset=".3" stop-color="#3f8a42"/><stop offset=".55" stop-color="#e8962c"/><stop offset="1" stop-color="#e07a1e"/></linearGradient>`;base=`url(#${id}g)`;mid=veins('#b8631a',2);break;
+  case 'orangespots':mid=vg+dots(22,'rgba(240,160,50,.85)',4,8);break;
+  case 'band':mid=veins('#2f7a38',1.8);over='<ellipse cx="62" cy="47" rx="48" ry="8" fill="#f2efd2"/><ellipse cx="62" cy="73" rx="48" ry="8" fill="#f2efd2"/>';break;
+  case 'bronze':base='#86b04c';mid=veins('#5f8d36',2)+dots(48,'#9a4f1e',1.4,3);over='<rect x="0" y="0" width="60" height="120" fill="#e5dc8a" opacity=".55"/>';break;
+  case 'xmas':base='#e3cd48';over='<path d="M8 22L172 60 8 98z" fill="#3f8a42"/>';mid='';out=veins('#2f7a38',2.4);break;
+  case 'crinkle':base='#86b356';mid=veins('#5d8d38',3);over='<path d="M40 40q8 6 0 12M70 34q9 7 0 14M100 36q9 7 0 14M80 70q9 7 0 14M120 72q8 6 0 12M50 74q8 6 0 12" stroke="#4d7a2e" stroke-width="2.4" fill="none"/><circle cx="194" cy="60" r="30" fill="#5b3a1e"/>';break;
+  case 'tipwhite':base='#bccb5c';mid=veins('#7f9a3a',2);over='<circle cx="196" cy="60" r="52" fill="#f4f1dc"/>';out='<path d="M190 60q14-4 10 10t-12 2" stroke="#d9d3b0" stroke-width="5" fill="none" stroke-linecap="round"/>';break;
+  case 'curl':mid=vg;over='<circle cx="196" cy="60" r="40" fill="#6b4220"/>';out='<circle cx="120" cy="64" r="4" fill="#e3a23a"/><circle cx="134" cy="56" r="3" fill="#e3a23a"/>';break;
+  case 'dark':shape='M10 60C50 36 140 38 190 60C140 82 50 84 10 60Z';base='#1f5a2c';mid='<path d="M10 60H188" stroke="#163f20" stroke-width="3"/>';break;
+  case 'hook':shape='M10 62C60 50 128 48 160 52C186 56 194 74 182 90C177 80 179 70 168 66C128 72 60 74 10 62Z';base='#3f8a42';mid='<path d="M10 62C70 60 130 58 160 58C180 60 186 74 182 88" stroke="#2b6a2e" stroke-width="3" fill="none"/>';over='<path d="M60 56q5 5 0 10M90 54q5 5 0 10M120 54q5 5 0 10" stroke="#2b6a2e" stroke-width="2" fill="none"/>';break;
+  case 'whip':shape='M10 60C60 52 150 52 192 60C150 68 60 68 10 60Z';base='#467f5c';mid='<path d="M10 60H190" stroke="#2f5e42" stroke-width="3"/>';out='<path d="M40 56q6-10 12-1M70 64q6 10 12 1M110 56q5-8 10-1" fill="#5b9a74"/>';break;
+ }
+ return `<defs><clipPath id="${id}"><path d="${shape}"/></clipPath>${defs}</defs><g clip-path="url(#${id})"><path d="${shape}" fill="${base}"/>${mid}${over}</g>${out}<path d="${shape}" fill="none" stroke="#1d3d22" stroke-width="2"/><path d="M10 60L-4 64" stroke="#2c5e2f" stroke-width="5" stroke-linecap="round"/>`;
+}
+function leaf(p,pid){
+ if(p==='fruitrot'){
+  if(pid==='cabai')return `<svg viewBox="-10 0 220 120"><path d="M20 50Q100 26 170 62Q186 76 168 82Q100 84 20 70z" fill="#d8342a"/><path d="M40 52Q100 38 150 56" stroke="#ff8a7a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M148 64Q170 62 178 72Q170 84 146 80z" fill="#3b2416"/><path d="M20 50l-14-4q-6 10 0 22l14 2z" fill="#4a9e4f"/></svg>`;
+  return `<svg viewBox="0 0 200 120"><circle cx="100" cy="58" r="50" fill="#e2412f"/><ellipse cx="80" cy="38" rx="14" ry="9" fill="#ff9a8a" opacity=".8"/><ellipse cx="100" cy="98" rx="27" ry="12" fill="#6b3a1e"/><ellipse cx="100" cy="99" rx="19" ry="8" fill="#2e1a10"/><path d="M84 12l16 6 16-6-8 10 10 6-18-2-18 2 10-6z" fill="#3f8f3e"/></svg>`;}
+ if(p==='small'){let s='';[[-30,40,.55,-25],[20,30,.6,-5],[40,64,.5,20]].forEach(([x,y,k,r])=>{s+=`<g transform="translate(${x+30} ${y}) rotate(${r}) scale(${k}) translate(-10 -60)">${leafCore('interveinal')}</g>`});return `<svg viewBox="0 0 200 120"><path d="M30 110Q60 80 120 60" stroke="#6b4a2a" stroke-width="5" fill="none"/>${s}</svg>`}
+ return `<svg viewBox="-8 0 210 120">${leafCore(p)}</svg>`;
+}
+function locFig(loc){
+ const hi='#e3b23c',lf=(y,on)=>`<ellipse cx="24" cy="${y}" rx="14" ry="6" fill="${on?hi:G1}" transform="rotate(-20 24 ${y})"/><ellipse cx="56" cy="${y}" rx="14" ry="6" fill="${on?hi:G1}" transform="rotate(20 56 ${y})"/>`;
+ return `<svg viewBox="0 0 80 110"><path d="M40 104V14" stroke="${loc==='batang'?hi:G3}" stroke-width="${loc==='batang'?6:4}"/>${lf(30,loc==='muda')}${lf(56,0)}${lf(82,loc==='tua')}<circle cx="40" cy="12" r="6" fill="${loc==='muda'?hi:G2}"/>${loc==='buah'?'<circle cx="58" cy="44" r="9" fill="#e2412f" stroke="#e3b23c" stroke-width="3"/>':''}<rect x="24" y="100" width="32" height="8" rx="2" fill="#c65f34"/></svg>`;
+}
+const tileCls=k=>NUT[k].g;
+const tile=(k,i)=>`<button class="tile ${tileCls(k)}" data-k="${k}"><em>${i+1<=9?i+1:''}</em><b>${k}</b><span>${NUT[k].n}</span></button>`;
+
+/* ---------- BATTLE ---------- */
+function startBattle(ri){
+ const R=RIVALS[ri],my=S.owned[S.active],L1=lvl(my.xp);
+ B={ri,round:0,streak:0,me:{id:S.active,l:L1,max:80+L1*8,hp:80+L1*8},foe:{id:R.p,l:R.l,max:70+R.l*12,hp:70+R.l*12},last:''};
+ view='duel';newRound(true);
+}
+function pickCase(pid){
+ const cs=PLANTS[pid].c.map((c,i)=>({c,i})).filter(o=>pid+o.i!==B.last||PLANTS[pid].c.length<2);
+ const w=cs.map(o=>{const s=S.st[o.c[0]]||[0,0];return Math.max(.4,1+s[1]*1.5-Math.min(s[0],4)*.15)});
+ let r=Math.random()*w.reduce((a,b)=>a+b,0),k=0;while(r>w[k]){r-=w[k];k++}
+ B.last=pid+cs[k].i;return cs[k].c;
+}
+function newRound(first){
+ B.round++;B.answered=false;B.hint=false;B.t=20;
+ const side=Math.random()<.6?'me':'foe',pid=B[side].id,c=pickCase(pid);
+ B.c={side,pid,nut:c[0],pat:c[1],loc:c[2],txt:c[3]};
+ B.opts=S.hard?ORDER.slice():shuffle([c[0],...shuffle(CONF[c[0]].slice()).slice(0,3)]);
+ B.msg=first?`${RIVALS[B.ri].n} menantangmu dengan ${PLANTS[B.foe.id].n}!`:B.msg;
+ render();
+}
+function boxHTML(side){const u=B[side],P=PLANTS[u.id],T=TIER[P.t];return `<div class="box"><h3><span>${P.n}</span><span>Lv${u.l}</span></h3><small><span class="chip" style="background:${T[1]}">${T[0]}</span> ${side==='foe'?RIVALS[B.ri].n:'Tanamanmu'}</small><div class="hp"><i id="hp-${side}"></i></div><div class="hpn" id="hpn-${side}"></div></div>`}
+function battleHTML(){
+ const c=B.c,P=PLANTS[c.pid],tgt=c.side==='me'?'Tanamanmu sakit':'Analisis lawan';
+ return `<div class="battle">
+ <div class="arena" id="arena">
+  <div class="foe"><div class="pad"></div><div class="spr" id="spr-foe">${sprite(B.foe.id,stg(B.foe.l),'')}</div>${boxHTML('foe')}</div>
+  <div class="me"><div class="pad"></div><div class="spr" id="spr-me">${sprite(B.me.id,stg(B.me.l),c.side==='me'?'sad':'')}</div>${boxHTML('me')}</div>
+  <div class="msg" id="msg">${B.msg}</div>
+ </div>
+ <div class="panel">
+  <div class="dhead"><h2>${tgt}: ${P.n}</h2><span class="chip" style="background:${c.side==='me'?'var(--leaf)':'var(--clay)'}">${c.side==='me'?'Sembuhkan + serang':'Serangan super efektif ×1.6'}</span></div>
+  <div class="timer"><i id="tbar"></i></div>
+  <div class="case"><div class="leaf">${leaf(c.pat,c.pid)}</div><div class="loc">${locFig(c.loc)}${LOC[c.loc]}</div></div>
+  <p class="sym"><b>Gejala:</b> ${c.txt}</p>
+  <div id="act">
+   <div class="opts ${S.hard?'hard':''}">${B.opts.map(tile).join('')}</div>
+   <div class="tools"><button class="btn" id="hintBtn">Petunjuk</button><button class="btn" id="hardBtn" aria-pressed="${S.hard}">Mode 12 unsur</button><button class="btn" id="flee">Kabur</button></div>
+   <div id="hintOut"></div>
+  </div>
+ </div></div>`;
+}
+function setHP(){['me','foe'].forEach(s=>{const u=B[s],p=Math.max(0,u.hp)/u.max,i=$('hp-'+s);if(!i)return;i.style.width=(p*100)+'%';i.style.background=p>.5?'var(--good)':p>.22?'#e0a51e':'var(--bad)';$('hpn-'+s).textContent=`${Math.max(0,Math.round(u.hp))} / ${u.max}`})}
+function hintText(c){
+ if(c.loc==='tua')return 'Gejala di daun tua berarti unsurnya MOBILE (N, P, K, Mg, Mo): tanaman memindahkan unsur itu dari daun tua ke daun muda, jadi daun tua yang kehabisan duluan.';
+ if(c.loc==='muda')return 'Gejala di daun muda/pucuk berarti unsurnya IMMOBILE (Ca, S, Fe, Mn, Zn, Cu, B): tidak bisa dipindah dari daun tua. Pengecualian terkenal: whiptail Mo pada kubis-kubisan.';
+ return 'Gejala di buah, batang atau titik tumbuh: unsur pembangun dinding sel yang tidak mobile. Pikirkan Ca dan B.';
+}
+function floatNum(side,txt,heal){const a=$('spr-'+side);if(!a)return;const d=document.createElement('div');d.className='dmg'+(heal?' heal':'');d.textContent=txt;d.style.left='40%';d.style.top='10%';a.appendChild(d);setTimeout(()=>d.remove(),1000)}
+function anim(id,cls){const e=$(id);if(!e)return;e.classList.remove(cls);void e.offsetWidth;e.classList.add(cls)}
+function answer(k){
+ if(B.answered)return;B.answered=true;clearInterval(TM);
+ const c=B.c,ok=k===c.nut,R=RIVALS[B.ri],st=S.st[c.nut]||(S.st[c.nut]=[0,0]);st[ok?0:1]++;
+ if(k&&!ok){const s2=S.st[k]||(S.st[k]=[0,0]);s2[1]+=0}
+ let msg='',lvUp='';
+ if(ok){
+  B.streak++;const sp=Math.round(Math.max(0,B.t)/20*8);let dmg=14+B.me.l*2+sp+Math.min(B.streak-1,4)*3;
+  if(c.side==='foe')dmg=Math.round(dmg*1.6);if(B.hint)dmg=Math.round(dmg*.6);
+  B.foe.hp-=dmg;anim('spr-me','lunge-me');setTimeout(()=>{anim('spr-foe','hit');floatNum('foe','-'+dmg)},200);
+  if(c.side==='me'){B.me.hp=Math.min(B.me.max,B.me.hp+12);floatNum('me','+12',1)}
+  const o=S.owned[B.me.id],before=lvl(o.xp);o.xp+=12;if(lvl(o.xp)>before)lvUp=`${PLANTS[B.me.id].n} naik ke Lv${lvl(o.xp)}!`;
+  msg=`Pupuk ${NUT[k].n} tepat! ${B.streak>1?'Kombo ×'+B.streak+'. ':''}${PLANTS[B.foe.id].n} kena ${dmg} damage.`;
+ }else{
+  B.streak=0;B.me.hp-=10;setTimeout(()=>{anim('spr-me','hit');floatNum('me','-10')},100);
+  msg=k?`${NUT[k].n} salah obat! Gejala makin parah (-10).`:'Waktu habis! Gejala makin parah (-10).';
+ }
+ if(B.foe.hp>0&&B.me.hp>0){
+  if(Math.random()<R.a){const d=9+R.l*2+rint(0,4);B.me.hp-=d;setTimeout(()=>{anim('spr-foe','lunge-foe');setTimeout(()=>{anim('spr-me','hit');floatNum('me','-'+d)},200)},650);msg+=` ${R.n} memupuk tepat dan menyerang (-${d}).`}
+  else msg+=` ${R.n} salah diagnosis, serangannya meleset.`;
+ }
+ B.msg=msg;$('msg').textContent=msg;setTimeout(setHP,250);
+ const end=B.foe.hp<=0||B.me.hp<=0,N=NUT[c.nut];
+ $('act').innerHTML=`<div class="fb ${ok?'ok':'no'}"><div class="row"><div class="mini ${N.g}">${c.nut}</div><div><h3>${ok?'Tepat!':'Kurang tepat.'} Ini kekurangan ${N.n}</h3>
+  <p><b>Kunci:</b> ${N.key}</p><p><b>Mobilitas:</b> ${N.mob?'Mobile, gejala muncul di daun tua':'Immobile, gejala muncul di daun muda/titik tumbuh'} · <b>Pupuk:</b> ${N.src}</p>
+  ${k&&!ok?`<p><b>Kenapa bukan ${k}?</b> ${NUT[k].key}</p>`:''}${lvUp?`<p><b>${lvUp}</b></p>`:''}</div></div>
+  <div class="tools"><button class="btn main" id="next">${end?'Lihat hasil':'Lanjut'} (Enter)</button></div></div>`;
+ $('next').onclick=()=>end?finish():newRound();$('next').focus({preventScroll:true});
+ save();stat();
+}
+function finish(){
+ const win=B.foe.hp<=0,R=RIVALS[B.ri];let extra='';
+ if(win){const o=S.owned[B.me.id],b=lvl(o.xp);o.xp+=40;S.wins++;if(B.ri>=S.beaten)S.beaten=Math.min(RIVALS.length,B.ri+1);
+  if(!S.owned[R.p]){S.owned[R.p]={xp:0};extra=`<p><b>${PLANTS[R.p].n}</b> (${TIER[PLANTS[R.p].t][0]}) bergabung ke kebunmu!</p>`}
+  if(lvl(o.xp)>b)extra+=`<p>${PLANTS[B.me.id].n} naik ke Lv${lvl(o.xp)} (${STAGES[stg(lvl(o.xp))]}).</p>`}
+ save();stat();
+ const nx=Math.min(S.beaten,RIVALS.length-1);
+ $('modal').innerHTML=`<div class="modal"><div>${sprite(win?B.me.id:B.foe.id,win?stg(lvl(S.owned[B.me.id].xp)):stg(B.foe.l),'')}<h2>${win?'Menang!':'Kalah…'}</h2><p>${win?`Kamu mengalahkan ${R.n}. +40 XP.`:`${R.n} lebih jago mendiagnosis kali ini. Baca Herbarium lalu coba lagi.`}</p>${extra}
+ <div class="tools"><button class="btn main" id="mAgain">${win&&nx!==B.ri?'Lawan berikutnya':'Duel lagi'}</button><button class="btn" id="mHome">Ke kebun</button></div></div></div>`;
+ $('mAgain').onclick=()=>{$('modal').innerHTML='';startBattle(win?nx:B.ri)};
+ $('mHome').onclick=()=>{$('modal').innerHTML='';B=null;go('kebun')};
+}
+
+/* ---------- OTHER VIEWS ---------- */
+function kebunHTML(){
+ const cards=PIDS.map(id=>{const P=PLANTS[id],T=TIER[P.t],o=S.owned[id];
+  if(!o){const r=RIVALS.find(x=>x.p===id);return `<div class="pc lock">${sprite(id,1,'')}<h3>???</h3><i>Kalahkan ${r?r.n:'rival'} untuk membuka</i><span><span class="chip" style="background:${T[1]}">${T[0]}</span></span></div>`}
+  const l=lvl(o.xp),pc=l>=10?100:(o.xp%60)/60*100;
+  return `<div class="pc ${S.active===id?'on':''}">${sprite(id,stg(l),'')}<h3>${P.n}</h3><i>${P.sci}</i><span><span class="chip" style="background:${T[1]}">${T[0]}</span> Lv${l} · ${STAGES[stg(l)]}</span><div class="xp"><b style="width:${pc}%"></b></div><button class="btn ${S.active===id?'main':''}" data-pick="${id}">${S.active===id?'Sedang dipakai':'Pakai'}</button></div>`}).join('');
+ const lad=RIVALS.map((r,i)=>{const P=PLANTS[r.p],open=i<=S.beaten,done=i<S.beaten;
+  return `<div class="rv">${sprite(r.p,stg(r.l),'')}<div><strong>${r.n}</strong><p>${P.n} Lv${r.l} · akurasi ${Math.round(r.a*100)}% · ${done?'sudah dikalahkan':open?'siap ditantang':'terkunci'}</p></div><button class="btn ${open&&!done?'main':''}" data-duel="${i}" ${open?'':'disabled'}>Duel</button></div>`}).join('');
+ return `<section><h2>Kebun koleksi</h2><p>Tanaman naik level dari jawaban benar dan kemenangan: Bibit → Vegetatif (Lv3) → Berbunga (Lv6) → Panen (Lv9). Gejala yang muncul saat duel diambil dari tanamanmu dan tanaman lawan, jadi ganti tanaman supaya hafal kasus yang berbeda.</p><div class="grid">${cards}</div></section>
+ <section><h2>Tangga rival</h2><div class="ladder">${lad}</div><p class="note">Progres tersimpan di browser ini. <button class="btn" id="reset">Ulang dari awal</button></p></section>`;
+}
+function herbHTML(){
+ const ex=k=>PIDS.flatMap(id=>PLANTS[id].c.filter(c=>c[0]===k).map(()=>PLANTS[id].n)).filter((v,i,a)=>a.indexOf(v)===i).join(', ')||'-';
+ const cards=ORDER.map(k=>{const N=NUT[k],s=S.st[k]||[0,0],t=s[0]+s[1],pc=t?Math.round(s[0]/t*100):0;
+  return `<div class="nc"><header><div class="mini ${N.g}">${k}</div><div><h3>${N.n}</h3><span class="lbl">${GRP[N.g]} · ${N.mob?'mobile':'immobile'}</span></div></header>
+  <p><span class="lbl">Gejala kunci</span><br>${N.key}</p><p><span class="lbl">Fungsi</span><br>${N.fn}</p><p><span class="lbl">Sumber pupuk</span><br>${N.src}</p><p><span class="lbl">Muncul di duel pada</span><br>${ex(k)}</p>
+  <div class="xp"><b style="width:${pc}%"></b></div><span class="lbl">Penguasaan: ${t?pc+'% dari '+t+' soal':'belum pernah keluar'}</span></div>`}).join('');
+ return `<section><h2>Kunci diagnosis cepat</h2><div class="key">
+ <div><h3>Gejala di daun tua (unsur mobile)</h3><ul><li>Kuning merata → <b>N</b></li><li>Hijau gelap lalu ungu → <b>P</b></li><li>Tepi/ujung kering terbakar → <b>K</b></li><li>Kuning antar tulang, tulang hijau → <b>Mg</b></li><li>Mirip kurang N, bintil akar pucat / whiptail → <b>Mo</b></li></ul></div>
+ <div><h3>Gejala di daun muda/pucuk (immobile)</h3><ul><li>Kuning merata → <b>S</b></li><li>Antar tulang, jaring hijau tegas, tanpa bercak → <b>Fe</b></li><li>Antar tulang + bercak coklat kecil → <b>Mn</b></li><li>Daun kecil bergerombol, roset → <b>Zn</b></li><li>Ujung memutih, terpilin, ranting mati → <b>Cu</b></li><li>Pucuk mati, busuk ujung buah → <b>Ca</b>; rapuh, retak, berongga, daun kait → <b>B</b></li></ul></div>
+ </div></section><section><h2>Kartu unsur hara</h2><div class="grid">${cards}</div><p class="note">Ringkasan gejala mengikuti buku ajar nutrisi tanaman dan panduan lapangan padi, jagung dan kelapa sawit. Di lapangan, cek juga pH tanah dan hama/penyakit sebelum memupuk.</p></section>`;
+}
+function stat(){const all=Object.values(S.st).reduce((a,s)=>[a[0]+s[0],a[1]+s[1]],[0,0]),t=all[0]+all[1];$('stat').textContent=`Menang ${S.wins} · Akurasi ${t?Math.round(all[0]/t*100):0}% · Koleksi ${Object.keys(S.owned).length}/${PIDS.length}`}
+function render(){
+ document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));
+ clearInterval(TM);const v=$('view');
+ if(view==='duel'){if(!B){startBattle(Math.min(S.beaten,RIVALS.length-1));return}
+  v.innerHTML=battleHTML();setHP();
+  if(B.answered){$('act').innerHTML='<div class="tools"><button class="btn main" id="next">Lanjut</button></div>';$('next').onclick=()=>B.foe.hp<=0||B.me.hp<=0?finish():newRound();return}
+  TM=setInterval(()=>{if(B.answered)return;B.t-=.1;const b=$('tbar');if(b){b.style.width=Math.max(0,B.t/20*100)+'%';b.style.background=B.t<6?'var(--bad)':'var(--sun)'}if(B.t<=0)answer(null)},100);
+ }else v.innerHTML=view==='kebun'?kebunHTML():herbHTML();
+}
+function go(v){view=v;render();window.scrollTo({top:0})}
+
+/* ---------- EVENTS ---------- */
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
+$('view').onclick=e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.k)answer(t.dataset.k);
+ else if(t.id==='hintBtn'){if(!B.hint){B.hint=true;$('hintOut').innerHTML=`<div class="hintbox">${hintText(B.c)} <i>(Serangan ronde ini ×0.6)</i></div>`;t.disabled=true}}
+ else if(t.id==='hardBtn'){S.hard=!S.hard;save();B.opts=S.hard?ORDER.slice():shuffle([B.c.nut,...shuffle(CONF[B.c.nut].slice()).slice(0,3)]);const tl=B.t;render();B.t=tl}
+ else if(t.id==='flee'){B=null;go('kebun')}
+ else if(t.dataset.pick){S.active=t.dataset.pick;save();B=null;render()}
+ else if(t.dataset.duel){startBattle(+t.dataset.duel)}
+ else if(t.id==='reset'){if(t.dataset.sure){S=fresh();B=null;save();stat();render()}else{t.dataset.sure=1;t.textContent='Yakin? Klik lagi untuk menghapus progres'}}
+};
+document.addEventListener('keydown',e=>{
+ if(view!=='duel'||!B||$('modal').innerHTML)return;
+ if(!B.answered&&!S.hard){const n=+e.key;if(n>=1&&n<=B.opts.length)answer(B.opts[n-1])}
+ else if(B.answered&&e.key==='Enter'&&$('next')&&document.activeElement!==$('next')){$('next').click()}
+});
+
+/* ---------- BOOT ---------- */
+function start(data){
+ try{S=data&&data.S?data.S:JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
+ if(!S||!S.owned)S=fresh();
+ stat();render();
+}
+window.claude?.hot?.snapshot?.(()=>({S}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
